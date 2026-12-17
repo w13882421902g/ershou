@@ -1,0 +1,13 @@
+{% extends 'market/base.html' %}
+{% block title %}注册{% endblock %}
+{% block content %}
+<div class="card auth-wrap" style="max-width:560px">
+  <h1>注册校园账号</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include 'market/_form_fields.html' with form=form %}
+    <button class="btn btn-primary" style="width:100%" type="submit">注册并登录</button>
+  </form>
+  <p class="muted" style="margin-top:16px">已有账号？<a href="{% url 'login' %}">直接登录</a></p>
+</div>
+{% endblock %}

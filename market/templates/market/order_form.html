@@ -1,0 +1,16 @@
+{% extends 'market/base.html' %}
+{% block title %}下单 · {{ item.title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px;margin:0 auto">
+  <h1>确认订单</h1>
+  <p class="muted">商品：{{ item.title }}；价格：<strong class="price">¥{{ item.price }}</strong></p>
+  <form method="post">
+    {% csrf_token %}
+    {% include 'market/_form_fields.html' with form=form %}
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">创建订单</button>
+      <a class="btn btn-outline" href="{% url 'item_detail' item.pk %}">返回商品</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

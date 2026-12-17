@@ -1,0 +1,179 @@
+{% extends 'market/base.html' %}
+{% block title %}首页 · 校园互助平台{% endblock %}
+{% block content %}
+<section class="hero hero-split">
+  <div class="hero-copy">
+    <span class="hero-eyebrow">校园失物招领 · 二手交易</span>
+    <h1>丢了的能找回，闲置的能成交</h1>
+    <p>发布有审核、检索有筛选、认领有审批、交易有留痕、违规可举报。找东西不用刷群，卖闲置不用另开账号。</p>
+    <form class="hero-search" method="get" action="{% url 'item_list' %}">
+      <input type="search" name="q" placeholder="搜索物品、地点，如“校园卡”“图书馆”" aria-label="搜索校园信息">
+      <button class="btn btn-light" type="submit">搜索</button>
+    </form>
+    <div class="hero-chips">
+      <a href="{% url 'item_list' %}?kind=lost">我丢了东西</a>
+      <a href="{% url 'item_list' %}?kind=found">我捡到东西</a>
+      <a href="{% url 'item_list' %}?kind=sale">看看二手</a>
+    </div>
+  </div>
+
+  <aside class="hero-panel">
+    <div class="hero-metric">
+      <span>在架信息</span>
+      <strong>{{ stats.active_items }}</strong>
+    </div>
+    <div class="hero-metric">
+      <span>已成功找回</span>
+      <strong>{{ stats.claimed_items }}</strong>
+    </div>
+    <div class="hero-metric">
+      <span>已完成交易</span>
+      <strong>{{ stats.completed_orders }}</strong>
+    </div>
+    <div class="hero-footnote">今日新增 {{ stats.today_items }} 条 · {{ stats.users }} 位同学在使用</div>
+  </aside>
+</section>
+
+{% if is_admin %}
+<a class="admin-strip" href="{% url 'moderation' %}">
+  <strong>审核待办</strong>
+  <span>待审信息 {{ stats.pending_items }} 条 · 待处理举报 {{ stats.pending_reports }} 条</span>
+  <span class="strip-cta">去处理 →</span>
+</a>
+{% endif %}
+
+<section class="quick-grid">
+  <a class="quick-tile" href="{% url 'item_list' %}?kind=lost">
+    <span class="quick-icon">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </span>
+    <span>
+      <strong>寻物启事</strong>
+      <em>看看有没有人捡到</em>
+    </span>
+  </a>
+  <a class="quick-tile" href="{% url 'item_list' %}?kind=found">
+    <span class="quick-icon">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 8l2-4h12l2 4M9 12h6"/></svg>
+    </span>
+    <span>
+      <strong>招领启事</strong>
+      <em>核对信息后认领</em>
+    </span>
+  </a>
+  <a class="quick-tile" href="{% url 'item_list' %}?kind=sale">
+    <span class="quick-icon">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 13l-7 7-9-9V4h7l9 9z"/><circle cx="8" cy="8" r="1.4"/></svg>
+    </span>
+    <span>
+      <strong>二手好物</strong>
+      <em>教材、数码、生活用品</em>
+    </span>
+  </a>
+  <a class="quick-tile" href="{% url 'item_create' %}">
+    <span class="quick-icon quick-icon-solid">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </span>
+    <span>
+      <strong>发布信息</strong>
+      <em>提交后进入审核</em>
+    </span>
+  </a>
+</section>
+
+<div class="section-head">
+  <div>
+    <h2>最新发布</h2>
+    <p class="muted small">审核通过后自动展示，按发布时间排序</p>
+  </div>
+  <div class="tabs">
+    <a class="tab active" href="{% url 'item_list' %}">全部</a>
+    <a class="tab" href="{% url 'item_list' %}?kind=lost">寻物</a>
+    <a class="tab" href="{% url 'item_list' %}?kind=found">招领</a>
+    <a class="tab" href="{% url 'item_list' %}?kind=sale">二手</a>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  {% for item in latest_items %}
+    <article class="card item-card">
+      <div class="item-thumb">
+        {% if item.image %}
+          <img src="{{ item.image.url }}" alt="{{ item.title }}">
+        {% else %}
+          <span class="thumb-kind">{{ item.get_kind_display }}</span>
+        {% endif %}
+      </div>
+      <div class="item-body">
+        <div class="item-tags">
+          <span class="badge {{ item.status }}">{{ item.get_status_display }}</span>
+          <span class="badge ghost">{{ item.get_kind_display }}</span>
+        </div>
+        <a class="item-title" href="{% url 'item_detail' item.pk %}">{{ item.title }}</a>
+        <div class="item-meta">
+          <span>{{ item.get_category_display }} · {{ item.get_campus_display }}</span>
+          <span>{{ item.location|default:"地点待补充" }}</span>
+        </div>
+        {% if item.kind == 'sale' %}
+          <div class="price">¥{{ item.price }}</div>
+        {% else %}
+          <div class="price-free">可提交认领申请</div>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}
+    <div class="empty card" style="grid-column:1/-1">还没有公开的信息，点击“发布信息”创建第一条。</div>
+  {% endfor %}
+</div>
+
+<div class="home-bottom">
+  <section class="card">
+    <h2>平台怎么用</h2>
+    <ol class="flow">
+      <li>
+        <span class="flow-num">1</span>
+        <div><strong>发布信息</strong><p>填写标题、描述、地点和联系方式，提交后进入审核队列。</p></div>
+      </li>
+      <li>
+        <span class="flow-num">2</span>
+        <div><strong>审核公开</strong><p>管理员审核通过后自动展示；未通过会收到站内信和原因。</p></div>
+      </li>
+      <li>
+        <span class="flow-num">3</span>
+        <div><strong>认领或下单</strong><p>失物走认领申请，由发布人审批；二手直接下单，状态逐步推进。</p></div>
+      </li>
+      <li>
+        <span class="flow-num">4</span>
+        <div><strong>留痕与追责</strong><p>每次状态变更写入操作日志；违规内容可举报，管理员可下架或封禁。</p></div>
+      </li>
+    </ol>
+  </section>
+
+  <aside class="home-side">
+    <section class="card">
+      <h2>最近找回</h2>
+      {% if claimed_items %}
+        <ul class="timeline">
+          {% for item in claimed_items %}
+            <li>
+              <span class="dot"></span>
+              <div>
+                <a href="{% url 'item_detail' item.pk %}">{{ item.title }}</a>
+                <span class="small muted">{{ item.get_campus_display }} · {{ item.updated_at|date:"m-d" }} 完成认领</span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted small">还没有完成认领的记录。</p>
+      {% endif %}
+    </section>
+
+    <section class="card safety-card">
+      <h3>安全提示</h3>
+      <p class="small">约在图书馆、食堂等公共场所交接；先核对物品特征再付款；拒绝任何脱离平台的转账、扫码和索要验证码的要求。</p>
+      <a class="btn btn-outline btn-sm" href="{% url 'item_list' %}">去逛一逛</a>
+    </section>
+  </aside>
+</div>
+{% endblock %}

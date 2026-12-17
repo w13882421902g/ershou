@@ -1,0 +1,122 @@
+{% extends 'market/base.html' %}
+{% block title %}审核中心{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>审核中心</h1>
+  <p>发布先审后发：通过后信息公开；驳回会通知发布人并说明原因。举报按违规程度执行下架、封禁或驳回。</p>
+</div>
+
+<section class="card" style="margin-bottom:24px">
+  <div class="section-head" style="margin:0 0 14px">
+    <h2 style="margin:0">待审核信息（{{ pending_items|length }}）</h2>
+    <span class="muted small">审核通过前，仅发布人与管理员可见</span>
+  </div>
+
+  {% if pending_items %}
+    <div class="grid" style="gap:16px">
+      {% for item in pending_items %}
+        <article class="card" style="box-shadow:none;background:#fcfcfd">
+          <div class="actions" style="margin-top:0">
+            <span class="badge pending">{{ item.get_status_display }}</span>
+            <span class="badge">{{ item.get_kind_display }}</span>
+            <span class="badge">{{ item.get_category_display }}</span>
+            <span class="badge">{{ item.get_campus_display }}</span>
+          </div>
+          <h3 style="margin:10px 0 6px">
+            <a href="{% url 'item_detail' item.pk %}">{{ item.title }}</a>
+          </h3>
+          <p class="small muted" style="margin:0 0 8px">
+            发布人 {{ item.publisher.username }} · 提交于 {{ item.created_at|date:"Y-m-d H:i" }}
+            {% if item.location %} · {{ item.location }}{% endif %}
+            {% if item.kind == 'sale' %} · ¥{{ item.price }}{% endif %}
+          </p>
+          <p style="white-space:pre-wrap;margin:0 0 12px">{{ item.description|truncatechars:220 }}</p>
+          <p class="small muted" style="margin:0 0 12px">联系方式：{{ item.contact }}</p>
+          <form method="post" class="review-actions">
+            {% csrf_token %}
+            <input type="hidden" name="item_id" value="{{ item.pk }}">
+            <input class="form-control" name="note" maxlength="200" placeholder="审核备注（驳回时建议写明原因）">
+            <button class="btn btn-primary btn-sm" type="submit" name="action" value="approve_item">通过并公开</button>
+            <button class="btn btn-danger btn-sm" type="submit" name="action" value="reject_item">驳回</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">没有待审核的信息。</div>
+  {% endif %}
+</section>
+
+<section class="card" style="margin-bottom:24px">
+  <h2>待处理举报（{{ pending_reports|length }}）</h2>
+  {% if pending_reports %}
+    <div class="grid" style="gap:16px">
+      {% for report in pending_reports %}
+        <article class="card" style="box-shadow:none;background:#fcfcfd">
+          <div class="actions" style="margin-top:0">
+            <span class="badge pending">{{ report.get_status_display }}</span>
+            <span class="badge">{{ report.get_reason_display }}</span>
+            <strong>{{ report.get_target_type_display }}</strong>
+          </div>
+          <p><strong>举报人：</strong>{{ report.reporter.username }}</p>
+          {% if report.item %}
+            <p><strong>被举报帖子：</strong><a href="{% url 'item_detail' report.item.pk %}">{{ report.item.title }}</a></p>
+            <p><strong>发布用户：</strong>{{ report.item.publisher.username }}</p>
+          {% endif %}
+          {% if report.reported_user and not report.item %}
+            <p><strong>被举报用户：</strong>{{ report.reported_user.username }}</p>
+          {% endif %}
+          <p><strong>问题描述：</strong>{{ report.description }}</p>
+          <form method="post" class="grid grid-2" style="align-items:end">
+            {% csrf_token %}
+            <input type="hidden" name="report_id" value="{{ report.pk }}">
+            <div class="form-row" style="margin:0">
+              <label>处理动作</label>
+              <select class="form-control" name="action">
+                <option value="reject">驳回举报</option>
+                <option value="remove">下架帖子</option>
+                <option value="ban">封禁发布用户</option>
+                <option value="remove_ban">下架并封禁</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin:0">
+              <label>处理备注</label>
+              <input class="form-control" name="note" maxlength="200" placeholder="可选">
+            </div>
+            <div>
+              <button class="btn btn-primary" type="submit">提交处理</button>
+            </div>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">没有待处理举报。</div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>最近已处理</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>对象</th><th>原因</th><th>状态</th><th>处理人</th><th>备注</th></tr></thead>
+      <tbody>
+        {% for report in handled_reports %}
+          <tr>
+            <td>{{ report.handled_at|date:"Y-m-d H:i"|default:"-" }}</td>
+            <td>
+              {% if report.item %}<a href="{% url 'item_detail' report.item.pk %}">{{ report.item.title }}</a>{% else %}{{ report.get_target_type_display }}{% endif %}
+            </td>
+            <td>{{ report.get_reason_display }}</td>
+            <td><span class="badge {{ report.status }}">{{ report.get_status_display }}</span></td>
+            <td>{{ report.handler.username|default:"-" }}</td>
+            <td>{{ report.handle_note|default:"-" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty">暂无处理记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

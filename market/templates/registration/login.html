@@ -1,0 +1,69 @@
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}登录 · 校园互助平台{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="card auth-card">
+    <aside class="auth-visual" id="auth-visual">
+      <img src="{% static 'market/img/login-meme.png' %}" alt="轻松绷住">
+      <p>东西丢了先别绷着，登录发一条寻物启事。</p>
+    </aside>
+
+    <section class="auth-panel">
+      <h1>欢迎回来</h1>
+      <p class="auth-sub">登录后可发布信息、提交认领申请、跟进订单进度。</p>
+
+      {% if form.non_field_errors %}
+        <div class="message error">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" id="login-form" novalidate>
+        {% csrf_token %}
+        <div class="auth-field">
+          <label for="{{ form.username.id_for_label }}">账号</label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <ul class="errorlist">{% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+          {% endif %}
+        </div>
+
+        <div class="auth-field">
+          <label for="{{ form.password.id_for_label }}">密码</label>
+          {{ form.password }}
+          {% if form.password.errors %}
+            <ul class="errorlist">{% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+          {% endif %}
+        </div>
+
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary auth-submit" type="submit">登录</button>
+      </form>
+
+      <div class="auth-hint">
+        <span>演示账号</span>
+        <code>admin / Admin@123456</code>
+        <code>student1 / Student@123456</code>
+      </div>
+
+      <p class="auth-footer">还没有账号？<a href="{% url 'register' %}">立即注册</a></p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('login-form');
+  var visual = document.getElementById('auth-visual');
+  if (!form || !visual) { return; }
+  form.addEventListener('submit', function (event) {
+    if (form.dataset.submitting === '1') { return; }
+    event.preventDefault();
+    form.dataset.submitting = '1';
+    visual.classList.add('is-gone');
+    window.setTimeout(function () { form.submit(); }, 300);
+  });
+})();
+</script>
+{% endblock %}

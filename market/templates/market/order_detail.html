@@ -1,0 +1,59 @@
+{% extends 'market/base.html' %}
+{% block title %}订单 #{{ order.pk }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:860px;margin:0 auto">
+  <div class="actions" style="margin-top:0">
+    <h1 style="margin:0">订单 #{{ order.pk }}</h1>
+    <span class="badge {{ order.status }}">{{ order.get_status_display }}</span>
+  </div>
+
+  <dl class="kv">
+    <dt>商品</dt><dd><a href="{% url 'item_detail' order.item.pk %}">{{ order.item.title }}</a></dd>
+    <dt>买家</dt><dd>{{ order.buyer.username }}</dd>
+    <dt>卖家</dt><dd>{{ order.seller.username }}</dd>
+    <dt>金额</dt><dd class="price">¥{{ order.price }}</dd>
+    <dt>联系方式</dt><dd>{{ order.contact }}</dd>
+    <dt>交易地点</dt><dd>{{ order.address|default:"未填写" }}</dd>
+    <dt>备注</dt><dd>{{ order.remark|default:"无" }}</dd>
+    <dt>创建时间</dt><dd>{{ order.created_at|date:"Y-m-d H:i" }}</dd>
+    <dt>付款时间</dt><dd>{{ order.paid_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+    <dt>发货时间</dt><dd>{{ order.shipped_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+    <dt>完成时间</dt><dd>{{ order.completed_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+    <dt>取消时间</dt><dd>{{ order.cancelled_at|date:"Y-m-d H:i"|default:"-" }}</dd>
+    {% if order.cancel_reason %}<dt>取消原因</dt><dd>{{ order.cancel_reason }}</dd>{% endif %}
+  </dl>
+
+  <div class="divider"></div>
+  <h2>状态操作</h2>
+  <div class="actions">
+    {% if order.status == 'pending' and user == order.buyer %}
+      <form method="post" action="{% url 'order_action' order.pk 'pay' %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">确认付款</button>
+      </form>
+    {% endif %}
+    {% if order.status == 'paid' and user == order.seller %}
+      <form method="post" action="{% url 'order_action' order.pk 'ship' %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">确认发货/约定交易</button>
+      </form>
+    {% endif %}
+    {% if order.status == 'shipped' and user == order.buyer %}
+      <form method="post" action="{% url 'order_action' order.pk 'complete' %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">确认收货并完成</button>
+      </form>
+    {% endif %}
+    {% if order.status == 'pending' or order.status == 'paid' %}
+      {% if user == order.buyer or user == order.seller or user.is_platform_admin %}
+        <form class="inline-form" method="post" action="{% url 'order_action' order.pk 'cancel' %}">
+          {% csrf_token %}
+          <input class="form-control" name="note" placeholder="取消原因（可选）">
+          <button class="btn btn-danger" type="submit">取消订单</button>
+        </form>
+      {% endif %}
+    {% endif %}
+    <a class="btn btn-outline" href="{% url 'order_list' %}">返回订单列表</a>
+  </div>
+</div>
+{% endblock %}

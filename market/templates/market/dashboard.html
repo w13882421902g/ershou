@@ -1,0 +1,68 @@
+{% extends 'market/base.html' %}
+{% block title %}数据看板{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>数据看板</h1>
+  <p>汇总发布、认领、成交、举报和用户封禁情况，用于回答“东西找回率多少”等运营问题。</p>
+</div>
+
+<section class="grid grid-4" style="margin-bottom:22px">
+  <div class="stat"><div class="label">注册用户</div><div class="value">{{ stats.users }}</div></div>
+  <div class="stat"><div class="label">被封禁用户</div><div class="value">{{ stats.banned_users }}</div></div>
+  <div class="stat"><div class="label">信息总数</div><div class="value">{{ stats.items }}</div></div>
+  <div class="stat"><div class="label">在架信息</div><div class="value">{{ stats.active_items }}</div></div>
+  <div class="stat"><div class="label">待审核信息</div><div class="value">{{ stats.pending_items }}</div></div>
+  <div class="stat"><div class="label">认领申请</div><div class="value">{{ stats.claims }}</div></div>
+  <div class="stat"><div class="label">认领成功率</div><div class="value">{{ stats.claim_success_rate }}%</div></div>
+  <div class="stat"><div class="label">订单/完成</div><div class="value">{{ stats.orders }} / {{ stats.completed_orders }}</div></div>
+  <div class="stat"><div class="label">成交金额</div><div class="value">¥{{ stats.gmv }}</div></div>
+  <div class="stat"><div class="label">待处理举报</div><div class="value">{{ stats.pending_reports }}</div></div>
+</section>
+
+<div class="grid grid-2">
+  <section class="card">
+    <h2>近 14 天发布趋势</h2>
+    <div class="chart">
+      {% for day in daily_data %}
+        <div class="bar-col" title="{{ day.date }}：{{ day.count }} 条">
+          <span class="bar-value">{{ day.count }}</span>
+          <div class="bar" style="height:{% widthratio day.count max_count 100 %}%"></div>
+          <span class="bar-label">{{ day.date }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>待处理举报</h2>
+    <div class="stat" style="box-shadow:none;border-color:var(--warning)">
+      <div class="label">当前待审核</div>
+      <div class="value">{{ stats.pending_reports }}</div>
+    </div>
+    <p class="muted">可在“举报审核”页面执行下架、封禁或驳回。</p>
+    <a class="btn btn-primary" href="{% url 'moderation' %}">前往审核</a>
+  </section>
+</div>
+
+<section class="card" style="margin-top:22px">
+  <h2>最近操作日志</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>详情</th></tr></thead>
+      <tbody>
+        {% for log in recent_logs %}
+          <tr>
+            <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ log.actor.username|default:"系统" }}</td>
+            <td>{{ log.action }}</td>
+            <td>{{ log.target_type }} #{{ log.target_id|default:"-" }}</td>
+            <td>{{ log.detail }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty">暂无日志。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

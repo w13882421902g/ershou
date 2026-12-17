@@ -1,0 +1,107 @@
+{% extends 'market/base.html' %}
+{% block title %}信息检索 · 校园互助平台{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>信息检索</h1>
+  <p>支持类型、分类、校区、状态、关键词和价格区间组合筛选。</p>
+</div>
+
+<form class="card filter-bar" method="get">
+  <div>
+    <label class="small muted">关键词</label>
+    <input class="form-control" name="q" value="{{ filters.q }}" placeholder="标题、描述、地点">
+  </div>
+  <div>
+    <label class="small muted">类型</label>
+    <select class="form-control" name="kind">
+      <option value="">全部</option>
+      {% for value, label in kind_choices %}
+        <option value="{{ value }}" {% if filters.kind == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="small muted">分类</label>
+    <select class="form-control" name="category">
+      <option value="">全部</option>
+      {% for value, label in category_choices %}
+        <option value="{{ value }}" {% if filters.category == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="small muted">校区</label>
+    <select class="form-control" name="campus">
+      <option value="">全部</option>
+      {% for value, label in campus_choices %}
+        <option value="{{ value }}" {% if filters.campus == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="small muted">状态</label>
+    <select class="form-control" name="status">
+      <option value="">全部</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="small muted">最低价</label>
+    <input class="form-control" type="number" step="0.01" min="0" name="min_price" value="{{ filters.min_price }}">
+  </div>
+  <div>
+    <label class="small muted">最高价</label>
+    <input class="form-control" type="number" step="0.01" min="0" name="max_price" value="{{ filters.max_price }}">
+  </div>
+  <div class="actions" style="margin:0">
+    <button class="btn btn-primary" type="submit">筛选</button>
+    <a class="btn btn-outline" href="{% url 'item_list' %}">重置</a>
+  </div>
+</form>
+
+<div class="grid grid-3" style="margin-top:22px">
+  {% for item in items %}
+    <article class="card item-card">
+      <div class="item-thumb">
+        {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.title }}">{% else %}{{ item.get_kind_display }}{% endif %}
+      </div>
+      <div class="item-body">
+        <div><span class="badge {{ item.status }}">{{ item.get_status_display }}</span></div>
+        <a class="item-title" href="{% url 'item_detail' item.pk %}">{{ item.title }}</a>
+        <div class="item-meta">
+          <span>{{ item.get_category_display }} · {{ item.get_campus_display }}</span>
+          <span>{{ item.location|default:"地点待补充" }}</span>
+          <span>发布人：{{ item.publisher.username }}</span>
+        </div>
+        {% if item.kind == 'sale' %}
+          <div class="price">¥{{ item.price }}</div>
+        {% else %}
+          <div class="price-free">可提交认领申请</div>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}
+    <div class="empty card" style="grid-column:1/-1">没有符合条件的信息。</div>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&{% for k,v in filters.items %}{% if k != 'page' and v %}{{ k }}={{ v }}&{% endif %}{% endfor %}">上一页</a>
+  {% endif %}
+  {% for num in page_obj.paginator.page_range %}
+    {% if num == page_obj.number %}
+      <span class="current">{{ num }}</span>
+    {% else %}
+      <a href="?page={{ num }}&{% for k,v in filters.items %}{% if k != 'page' and v %}{{ k }}={{ v }}&{% endif %}{% endfor %}">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&{% for k,v in filters.items %}{% if k != 'page' and v %}{{ k }}={{ v }}&{% endif %}{% endfor %}">下一页</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

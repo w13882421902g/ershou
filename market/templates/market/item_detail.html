@@ -1,0 +1,168 @@
+{% extends 'market/base.html' %}
+{% block title %}{{ item.title }} · 校园互助平台{% endblock %}
+{% block content %}
+{% if item.status == 'pending' %}
+  <div class="review-banner">
+    <strong>该信息正在审核中</strong>
+    审核通过后将自动公开展示；在此之前，只有你和管理员可以看到这条内容。
+  </div>
+{% elif item.status == 'rejected' %}
+  <div class="review-banner rejected">
+    <strong>审核未通过</strong>
+    原因：{{ item.review_note|default:"内容不符合平台发布规范。" }}
+    {% if is_owner %}
+      <form method="post" action="{% url 'item_resubmit' item.pk %}" style="margin-top:10px">
+        {% csrf_token %}
+        <button class="btn btn-outline btn-sm" type="submit">重新提交审核</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}
+<div class="detail-layout">
+  <div>
+    <article class="card">
+      {% if item.image %}
+        <img class="detail-image" src="{{ item.image.url }}" alt="{{ item.title }}">
+      {% endif %}
+      <div class="actions" style="margin-top:0;margin-bottom:14px">
+        <span class="badge {{ item.status }}">{{ item.get_status_display }}</span>
+        <span class="badge">{{ item.get_kind_display }}</span>
+        <span class="badge">{{ item.get_category_display }}</span>
+      </div>
+      <h1>{{ item.title }}</h1>
+      <p style="white-space:pre-wrap">{{ item.description }}</p>
+      <dl class="kv">
+        <dt>校区</dt><dd>{{ item.get_campus_display }}</dd>
+        <dt>地点</dt><dd>{{ item.location|default:"未填写" }}</dd>
+        <dt>时间</dt><dd>{{ item.event_time|date:"Y-m-d H:i"|default:"未填写" }}</dd>
+        <dt>发布人</dt><dd>{{ item.publisher.username }}</dd>
+        <dt>联系方式</dt><dd>{{ item.contact }}</dd>
+        <dt>发布时间</dt><dd>{{ item.created_at|date:"Y-m-d H:i" }}</dd>
+      </dl>
+      {% if item.kind == 'sale' %}
+        <div class="price">¥{{ item.price }}</div>
+      {% endif %}
+
+      <div class="actions">
+        {% if can_claim %}
+          <a class="btn btn-primary" href="#claim-form">提交认领申请</a>
+        {% endif %}
+        {% if can_order %}
+          <a class="btn btn-primary" href="{% url 'order_create' item.pk %}">立即下单</a>
+        {% endif %}
+        {% if is_owner or is_admin %}
+          {% if item.status == 'active' or item.status == 'reserved' or item.status == 'pending' %}
+            <form method="post" action="{% url 'item_close' item.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-outline" type="submit">关闭信息</button>
+            </form>
+          {% endif %}
+        {% endif %}
+        <a class="btn btn-outline" href="{% url 'item_list' %}">返回列表</a>
+      </div>
+    </article>
+
+    {% if item.kind != 'sale' and can_claim %}
+      <section class="card" id="claim-form" style="margin-top:18px">
+        <h2>提交认领申请</h2>
+        <p class="muted">请填写物品特征、丢失/拾取地点和联系方式；提交后由发布人审核。</p>
+        <form method="post" action="{% url 'claim_create' item.pk %}">
+          {% csrf_token %}
+          {% include 'market/_form_fields.html' with form=claim_form %}
+          <button class="btn btn-primary" type="submit">提交申请</button>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="card" style="margin-top:18px">
+      <h2>认领申请（{{ claims|length }}）</h2>
+      {% if claims %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>申请人</th><th>说明</th><th>状态</th><th>审核信息</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              {% for claim in claims %}
+                <tr>
+                  <td>{{ claim.claimant.username }}</td>
+                  <td>{{ claim.message }}<br><span class="small muted">{{ claim.contact }}</span></td>
+                  <td><span class="badge {{ claim.status }}">{{ claim.get_status_display }}</span></td>
+                  <td>
+                    {% if claim.reviewer %}{{ claim.reviewer.username }}<br>{% endif %}
+                    {{ claim.review_note|default:"" }}
+                  </td>
+                  <td>
+                    {% if claim.status == 'pending' %}
+                      {% if is_owner or is_admin %}
+                        <form class="inline-form" method="post" action="{% url 'claim_action' claim.pk 'approve' %}">
+                          {% csrf_token %}
+                          <input class="form-control" name="note" placeholder="审核备注（可选）">
+                          <button class="btn btn-primary btn-sm" type="submit">通过</button>
+                        </form>
+                        <form class="inline-form" method="post" action="{% url 'claim_action' claim.pk 'reject' %}" style="margin-top:8px">
+                          {% csrf_token %}
+                          <input class="form-control" name="note" placeholder="驳回原因（可选）">
+                          <button class="btn btn-outline btn-sm" type="submit">驳回</button>
+                        </form>
+                      {% elif user == claim.claimant %}
+                        <form method="post" action="{% url 'claim_action' claim.pk 'cancel' %}">
+                          {% csrf_token %}
+                          <button class="btn btn-outline btn-sm" type="submit">撤销</button>
+                        </form>
+                      {% endif %}
+                    {% else %}
+                      <span class="muted small">已处理</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">暂无认领申请。</p>
+      {% endif %}
+    </section>
+
+    {% if item.kind == 'sale' and orders %}
+      <section class="card" style="margin-top:18px">
+        <h2>相关订单（{{ orders|length }}）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>订单号</th><th>买家</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              {% for order in orders %}
+                <tr>
+                  <td>#{{ order.pk }}</td>
+                  <td>{{ order.buyer.username }}</td>
+                  <td>¥{{ order.price }}</td>
+                  <td><span class="badge {{ order.status }}">{{ order.get_status_display }}</span></td>
+                  <td><a href="{% url 'order_detail' order.pk %}">查看</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside>
+    <div class="card">
+      <h3>安全提示</h3>
+      <p class="small muted">线下交易请选择公共场所，核验物品信息和对方身份；不要提前转账或提供验证码。</p>
+    </div>
+    {% if user.is_authenticated and user != item.publisher %}
+      <div class="card" style="margin-top:18px">
+        <h3>举报该信息</h3>
+        <form method="post" action="{% url 'report_create' item.pk %}">
+          {% csrf_token %}
+          {% include 'market/_form_fields.html' with form=report_form %}
+          <button class="btn btn-danger" type="submit">提交举报</button>
+        </form>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

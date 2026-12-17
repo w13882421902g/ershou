@@ -1,0 +1,16 @@
+{% extends 'market/base.html' %}
+{% block title %}发布信息{% endblock %}
+{% block content %}
+<div class="card" style="max-width:820px;margin:0 auto">
+  <h1>发布信息</h1>
+  <p class="muted">寻物、招领和二手商品共用一个发布表单；二手商品需填写价格，寻物/招领需填写时间。</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include 'market/_form_fields.html' with form=form %}
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">保存并发布</button>
+      <a class="btn btn-outline" href="{% url 'item_list' %}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

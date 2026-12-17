@@ -1,0 +1,16 @@
+{% extends 'market/base.html' %}
+{% block title %}认领申请 · {{ item.title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px;margin:0 auto">
+  <h1>提交认领申请</h1>
+  <p class="muted">关联信息：{{ item.title }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include 'market/_form_fields.html' with form=form %}
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">提交申请</button>
+      <a class="btn btn-outline" href="{% url 'item_detail' item.pk %}">返回</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'market/base.html' %}
+{% block title %}举报信息{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px;margin:0 auto">
+  <h1>举报 {{ item.title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include 'market/_form_fields.html' with form=form %}
+    <div class="actions">
+      <button class="btn btn-danger" type="submit">提交举报</button>
+      <a class="btn btn-outline" href="{% url 'item_detail' item.pk %}">返回</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

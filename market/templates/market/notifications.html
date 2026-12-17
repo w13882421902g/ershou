@@ -1,0 +1,38 @@
+{% extends 'market/base.html' %}
+{% block title %}站内信 · 校园互助平台{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>站内信</h1>
+  <p>发布审核、认领进度、订单状态和举报处理结果都会在这里通知你。</p>
+</div>
+
+<div class="card">
+  <div class="notice-toolbar">
+    <span class="muted small">共 {{ notifications|length }} 条，未读 {{ unread_count }} 条</span>
+    {% if unread_count %}
+      <form method="post" action="{% url 'notification_read_all' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline btn-sm" type="submit">全部标为已读</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="notice-list">
+    {% for notification in notifications %}
+      <a class="notice-item {% if not notification.is_read %}unread{% endif %}" href="{% url 'notification_open' notification.pk %}">
+        <span class="notice-dot"></span>
+        <div>
+          <div class="notice-title">{{ notification.title }}</div>
+          {% if notification.content %}
+            <div class="notice-content">{{ notification.content }}</div>
+          {% endif %}
+          <span class="badge ghost" style="margin-top:8px">{{ notification.get_kind_display }}</span>
+        </div>
+        <span class="notice-time">{{ notification.created_at|date:"m-d H:i" }}</span>
+      </a>
+    {% empty %}
+      <div class="empty">暂时没有站内信。</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

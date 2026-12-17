@@ -1,0 +1,66 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园失物招领与二手交易平台{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'market/css/app.css' %}?v=20261217-2">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark">校</span>
+      校园互助平台
+    </a>
+    <nav class="nav">
+      <a href="{% url 'home' %}">首页</a>
+      <a href="{% url 'item_list' %}">找物品/二手</a>
+      <a href="{% url 'item_list' %}?kind=lost">寻物启事</a>
+      <a href="{% url 'item_list' %}?kind=found">招领启事</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'item_create' %}">发布信息</a>
+        <a href="{% url 'item_my' %}">我的发布</a>
+        <a href="{% url 'order_list' %}">我的订单</a>
+        {% if user.is_platform_admin %}
+          <a href="{% url 'moderation' %}">审核中心{% if pending_moderation_total %}<span class="nav-badge">{{ pending_moderation_total }}</span>{% endif %}</a>
+          <a href="{% url 'dashboard' %}">数据看板</a>
+        {% endif %}
+      {% endif %}
+    </nav>
+    <div class="user-area">
+      {% if user.is_authenticated %}
+        <a class="icon-link" href="{% url 'notification_list' %}" title="站内信">
+          站内信{% if unread_notifications %}<span class="nav-badge">{{ unread_notifications }}</span>{% endif %}
+        </a>
+        <span class="user-name">{{ user.username }}{% if user.is_platform_admin %} · 管理员{% endif %}</span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="btn btn-outline btn-sm" type="submit">退出</button>
+        </form>
+      {% else %}
+        <a class="btn btn-outline btn-sm" href="{% url 'login' %}">登录</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'register' %}">注册</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="message {{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>校园互助平台 · 失物招领与二手交易</span>
+    <span>线下交易请在公共场所进行，谨防脱离平台的转账要求。</span>
+  </div>
+</footer>
+</body>
+</html>
